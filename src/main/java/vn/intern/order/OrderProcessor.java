@@ -18,7 +18,7 @@ public class OrderProcessor {
 
     private static final List<Order> DATABASE = new ArrayList<>();
 
-    private int smsSentToday = 0;
+    private final List<NotificationSender> notificationSenders;
 
     private final ShippingFeeCalculator shippingFeeCalculator =
             new DefaultShippingFeeCalculator();
@@ -26,13 +26,19 @@ public class OrderProcessor {
     private final List<PaymentProcessor> paymentProcessors;
 
     public OrderProcessor() {
-        this.paymentProcessors = Arrays.asList(
-                new CardPaymentProcessor(),
-                new MomoPaymentProcessor(),
-                new CodPaymentProcessor(),
-                new BankTransferPaymentProcessor()
-        );
-    }
+    this.paymentProcessors = Arrays.asList(
+            new CardPaymentProcessor(),
+            new MomoPaymentProcessor(),
+            new CodPaymentProcessor(),
+            new BankTransferPaymentProcessor()
+    );
+
+    this.notificationSenders = Arrays.asList(
+            new EmailNotificationSender(),
+            new SmsNotificationSender(),
+            new ZaloNotificationSender()
+    );
+}
 
     public boolean process(Order order) {
         log("Processing order " + order.getId());
@@ -101,39 +107,20 @@ public class OrderProcessor {
                 + " with status " + order.getStatus());
 
         // ---------- 7. Notification ----------
-        String message = "Hi " + order.getCustomerName()
-                + ", order " + order.getId()
-                + " total " + order.getTotal()
-                + " VND, status " + order.getStatus() + ".";
+String channel = order.getNotifyChannel();
+boolean notificationSent = false;
 
-        String channel = order.getNotifyChannel();
+for (NotificationSender sender : notificationSenders) {
+    if (sender.supports(channel)) {
+        sender.send(order);
+        notificationSent = true;
+        break;
+    }
+}
 
-        if ("EMAIL".equals(channel)) {
-            System.out.println("[EMAIL] to=" + order.getEmail()
-                    + " subject=\"Order " + order.getId()
-                    + " confirmed\" body=\"" + message + "\"");
-        } else if ("SMS".equals(channel)) {
-            if (order.getPhone() == null
-                    || !order.getPhone().matches("0\\d{9}")) {
-                log("Cannot send SMS, invalid phone " + order.getPhone());
-            } else if (smsSentToday >= 3) {
-                log("SMS quota reached, notification skipped for "
-                        + order.getId());
-            } else {
-                String sms = message.length() > 70
-                        ? message.substring(0, 67) + "..."
-                        : message;
-
-                System.out.println("[SMS] to=" + order.getPhone()
-                        + " text=\"" + sms + "\"");
-                smsSentToday++;
-            }
-        } else if ("ZALO".equals(channel)) {
-            System.out.println("[ZALO] to=" + order.getPhone()
-                    + " text=\"" + message + "\"");
-        } else {
-            log("No notification channel for order " + order.getId());
-        }
+if (!notificationSent) {
+    log("No notification channel for order " + order.getId());
+}
 
         return true;
     }
