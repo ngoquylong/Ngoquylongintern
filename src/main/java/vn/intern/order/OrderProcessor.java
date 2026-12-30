@@ -32,17 +32,10 @@ public class OrderProcessor {
         log("Processing order " + order.getId());
 
         // ---------- 1. Validation ----------
-        if (order.getItems() == null || order.getItems().isEmpty()) {
-            return reject(order, "no items");
-        }
-        for (OrderItem item : order.getItems()) {
-            if (item.getQuantity() <= 0 || item.getUnitPrice() < 0) {
-                return reject(order, "invalid item " + item.getSku());
-            }
-        }
-        if ("EMAIL".equals(order.getNotifyChannel()) && (order.getEmail() == null || !order.getEmail().contains("@"))) {
-            return reject(order, "invalid email");
-        }
+String validationError = new OrderValidator().validate(order);
+if (validationError != null) {
+    return reject(order, validationError);
+}
 
         // ---------- 2. Subtotal and weight ----------
         long subtotal = 0;
