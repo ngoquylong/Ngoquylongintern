@@ -20,24 +20,35 @@ public class OrderProcessor {
 
     private final List<NotificationSender> notificationSenders;
 
-    private final ShippingFeeCalculator shippingFeeCalculator =
-            new DefaultShippingFeeCalculator();
+    private final ShippingFeeCalculator shippingFeeCalculator;
 
     private final List<PaymentProcessor> paymentProcessors;
 
     public OrderProcessor() {
-    this.paymentProcessors = Arrays.asList(
-            new CardPaymentProcessor(),
-            new MomoPaymentProcessor(),
-            new CodPaymentProcessor(),
-            new BankTransferPaymentProcessor()
+    this(
+            new DefaultShippingFeeCalculator(),
+            Arrays.asList(
+                    new CardPaymentProcessor(),
+                    new MomoPaymentProcessor(),
+                    new CodPaymentProcessor(),
+                    new BankTransferPaymentProcessor()
+            ),
+            Arrays.asList(
+                    new EmailNotificationSender(),
+                    new SmsNotificationSender(),
+                    new ZaloNotificationSender()
+            )
     );
+}
 
-    this.notificationSenders = Arrays.asList(
-            new EmailNotificationSender(),
-            new SmsNotificationSender(),
-            new ZaloNotificationSender()
-    );
+public OrderProcessor(
+        ShippingFeeCalculator shippingFeeCalculator,
+        List<PaymentProcessor> paymentProcessors,
+        List<NotificationSender> notificationSenders
+) {
+    this.shippingFeeCalculator = shippingFeeCalculator;
+    this.paymentProcessors = new ArrayList<>(paymentProcessors);
+    this.notificationSenders = new ArrayList<>(notificationSenders);
 }
 
     public boolean process(Order order) {
