@@ -27,6 +27,8 @@ public class OrderProcessor {
     }
 
     private int smsSentToday = 0;
+    private final ShippingFeeCalculator shippingFeeCalculator =
+        new DefaultShippingFeeCalculator();
 
     public boolean process(Order order) {
         log("Processing order " + order.getId());
@@ -50,32 +52,15 @@ boolean freeShip = promotion.isFreeShip();
 order.setDiscount(discount);
 
         // ---------- 4. Shipping fee ----------
-        long shipping;
-        String carrier = order.getCarrier();
-        if ("GHN".equals(carrier)) {
-            shipping = 22_000;
-            if (totalWeight > 1000) {
-                shipping += ((totalWeight - 1000 + 499) / 500) * 5_000L;   // 5000 per started 500 g
-            }
-        } else if ("GHTK".equals(carrier)) {
-            shipping = 18_000 + (totalWeight / 1000) * 4_000L;
-        } else if ("VIETTEL_POST".equals(carrier)) {
-            shipping = totalWeight <= 2000 ? 25_000 : 40_000;
-        } else {
-            return reject(order, "unsupported carrier " + carrier);
-        }
-        if ("OUTER_CITY".equals(order.getRegion())) {
-            shipping = shipping * 3 / 2;
-        } else if ("REMOTE".equals(order.getRegion())) {
-            shipping = shipping * 2;
-        }
-        if (freeShip) {
-            shipping = shipping > 30_000 ? shipping - 30_000 : 0;           // FREESHIP covers up to 30000
-        }
-        if (subtotal - discount >= 1_000_000) {
-            shipping = 0;                                                    // shop policy: big orders ship free
-        }
-        order.setShippingFee(shipping);
+ShippingResult shippingResult = shippingFeeCalculator.calculate(
+        order, totalWeight, subtotal, discount, freeShip);
+
+if (!shippingResult.isSupported()) {
+    return reject(order, shippingResult.getError());
+}
+
+long shipping = shippingResult.getFee();
+order.setShippingFee(shipping);
 
         // ---------- 5. Payment ----------
         long amount = subtotal - discount + shipping;
