@@ -44,35 +44,10 @@ int totalWeight = pricingService.calculateTotalWeight(order);
 order.setSubtotal(subtotal);
 
         // ---------- 3. Promotion ----------
-        long discount = 0;
-        boolean freeShip = false;
-        String code = order.getPromoCode();
-        if (code != null) {
-            if (code.equals("SALE10")) {
-                discount = subtotal * 10 / 100;
-                if (discount > 100_000) {
-                    discount = 100_000;
-                }
-            } else if (code.equals("VIP50K")) {
-                if (subtotal >= 500_000) {
-                    discount = 50_000;
-                } else {
-                    log("VIP50K needs a subtotal of at least 500000, code ignored");
-                }
-            } else if (code.equals("FREESHIP")) {
-                freeShip = true;
-            } else if (code.equals("BLACKFRIDAY")) {
-                LocalDate d = order.getOrderDate();
-                if (d.getMonth() == Month.NOVEMBER && d.getDayOfMonth() >= 27 && d.getDayOfMonth() <= 29) {
-                    discount = subtotal * 30 / 100;
-                } else {
-                    log("BLACKFRIDAY is only valid from 27 to 29 November, code ignored");
-                }
-            } else {
-                log("Unknown promo code " + code + ", ignored");
-            }
-        }
-        order.setDiscount(discount);
+PromotionResult promotion = new PromotionService().calculate(order, subtotal);
+long discount = promotion.getDiscount();
+boolean freeShip = promotion.isFreeShip();
+order.setDiscount(discount);
 
         // ---------- 4. Shipping fee ----------
         long shipping;
