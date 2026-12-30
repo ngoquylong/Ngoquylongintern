@@ -38,13 +38,10 @@ if (validationError != null) {
 }
 
         // ---------- 2. Subtotal and weight ----------
-        long subtotal = 0;
-        int totalWeight = 0;
-        for (OrderItem item : order.getItems()) {
-            subtotal += item.getUnitPrice() * item.getQuantity();
-            totalWeight += item.getWeightGram() * item.getQuantity();
-        }
-        order.setSubtotal(subtotal);
+OrderPricingService pricingService = new OrderPricingService();
+long subtotal = pricingService.calculateSubtotal(order);
+int totalWeight = pricingService.calculateTotalWeight(order);
+order.setSubtotal(subtotal);
 
         // ---------- 3. Promotion ----------
         long discount = 0;
